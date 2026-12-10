@@ -1,0 +1,26 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Terraform state & local vars (NEVER commit)
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform.lock.hcl
+
+# Edge private keys & local runtime DB (NEVER commit)
+keys/
+*.pem
+*.key
+*.db
+*.db-journal
+*.sqlite*
+
+# OS / Editor
+.DS_Store
+.vscode/
+
+# Lambda zip artifacts
+build/

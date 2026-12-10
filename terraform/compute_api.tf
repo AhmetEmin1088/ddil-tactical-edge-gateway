@@ -14,6 +14,22 @@ data "archive_file" "processor_zip" {
   output_path = "${path.module}/../build/processor.zip"
 }
 
+
+# Package Ed25519 cryptography Lambda Layer (built via scripts/build_layer.sh)
+data "archive_file" "crypto_layer_zip" {
+  type        = "zip"
+  source_dir  = "${path.module}/../build/crypto_layer"
+  output_path = "${path.module}/../build/crypto_layer.zip"
+}
+
+resource "aws_lambda_layer_version" "crypto_layer" {
+  layer_name               = "${local.name_prefix}-crypto-layer"
+  filename                 = data.archive_file.crypto_layer_zip.output_path
+  source_code_hash         = data.archive_file.crypto_layer_zip.output_base64sha256
+  compatible_runtimes      = ["python3.12"]
+  compatible_architectures = ["x86_64"]
+}
+
 # Shared Lambda AssumeRole Trust Policy
 data "aws_iam_policy_document" "lambda_assume_role" {
   statement {
@@ -80,6 +96,7 @@ resource "aws_lambda_function" "ingest" {
   source_code_hash = data.archive_file.ingest_zip.output_base64sha256
   timeout          = 15
   memory_size      = 256
+  layers           = [aws_lambda_layer_version.crypto_layer.arn]
 
   environment {
     variables = {

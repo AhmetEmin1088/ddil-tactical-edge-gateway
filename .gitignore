@@ -24,3 +24,6 @@ keys/
 
 # Lambda zip artifacts
 build/
+
+# Edge runtime test manifests
+out/

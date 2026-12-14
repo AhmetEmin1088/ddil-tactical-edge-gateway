@@ -34,17 +34,17 @@ sleep 8
 
 echo ""
 echo ">>> [STAGE 2: DENIED / TOTAL BLACKOUT] Injecting tc netem loss 100% for 18s..."
-docker exec "$CONTAINER_NAME" tc qdisc replace dev eth0 root netem loss 100%
+docker exec -u 0 "$CONTAINER_NAME" tc qdisc replace dev eth0 root netem loss 100%
 sleep 18
 
 echo ""
 echo ">>> [STAGE 3: DISRUPTED / LIMITED] Injecting tc netem delay 350ms 100ms loss 30% for 14s..."
-docker exec "$CONTAINER_NAME" tc qdisc replace dev eth0 root netem delay 350ms 100ms loss 30%
+docker exec -u 0 "$CONTAINER_NAME" tc qdisc replace dev eth0 root netem delay 350ms 100ms loss 30%
 sleep 14
 
 echo ""
 echo ">>> [STAGE 4: LINK RECOVERED] Clearing tc netem fault; waiting for SQLite queue to drain..."
-docker exec "$CONTAINER_NAME" tc qdisc del dev eth0 root || true
+docker exec -u 0 "$CONTAINER_NAME" tc qdisc del dev eth0 root || true
 
 EXIT_CODE=$(docker wait "$CONTAINER_NAME")
 wait "$LOG_PID" 2>/dev/null || true

@@ -1,6 +1,6 @@
 # DDIL Tactical Edge-to-Cloud Store-and-Forward Gateway
 
-**Zero Data Loss Under Blackout. Passwordless Ed25519 Edge Identity. Idempotent Serverless AWS Ingest.**
+**Zero Data Loss Under Blackout. Passwordless Ed25519 Edge Identity. Idempotent Serverless AWS Ingest. Supply-Chain Hardened CI/CD.**
 
 ## Project Overview
 This project implements a resilient, Zero Trust telemetry pipeline connecting a Dockerized **Edge Node** to a serverless **AWS** backend designed for **DDIL** environments (**Denied, Disrupted, Intermittent, and Limited** networks).
@@ -77,9 +77,20 @@ Executed via `scripts/run_ddil_chaos_test.sh` (Linux kernel `tc netem` inside Do
 
 ---
 
+## Supply-Chain Hardened DevSecOps CI/CD (Phase 4)
+Every push and pull request runs a 3-job, zero-credential workflow (`.github/workflows/ddil-devsecops-ci.yml`):
+* **Full Commit SHA Pinning & Minimal Tokens:** Every GitHub Action is pinned to an immutable 40-character commit SHA. Workflow defaults to `permissions: {}` with job-level `contents: read` only (**0 AWS keys** and **0 GitHub Secrets** stored).
+* **Job 1 — Terraform Validate & Trivy IaC Scan:** Runs `terraform fmt -check`, offline `terraform validate`, and **Trivy** (`severity: HIGH,CRITICAL`, `exit-code: 1`) against `./terraform`.
+* **Job 2 — Automated Security & Resilience Unit Tests:** Runs 8 automated tests (`tests/test_unit_security.py`) verifying Ed25519 signatures, rogue/revoked device rejection, GPS tampering, replay blocking, DynamoDB duplicate suppression, partial batch poison-message DLQ routing, and SQLite WAL persistence.
+* **Job 3 — Edge Container Build Verification:** Builds `edge/Dockerfile` on every commit to ensure the tactical Edge image stays reproducible.
+
+---
+
 ## Repository Structure
 ```text
 ddil-tactical-edge-gateway/
+├── .github/workflows/
+│   └── ddil-devsecops-ci.yml       # SHA-pinned 3-job DevSecOps CI (Trivy, 8 unit tests, Docker build)
 ├── README.md
 ├── requirements.txt                # Local Python test dependencies (boto3, cryptography, requests)
 ├── cloud/
@@ -101,6 +112,7 @@ ddil-tactical-edge-gateway/
 │   ├── compute_api.tf              # Lambdas, crypto layer, separate least-privilege IAM roles, HTTP API
 │   └── outputs.tf                  # Exports endpoint URL, DynamoDB table names, and SQS URLs
 └── tests/
+    ├── test_unit_security.py       # 8 offline automated CI security & resilience unit tests
     ├── test_zero_trust_security.py # 6 live security & idempotency proofs against AWS
     └── verify_ddil_sync.py         # Forensic DynamoDB + DLQ auditor comparing edge manifest to cloud
 ```
@@ -152,4 +164,4 @@ terraform destroy
 ## Tech Stack
 **Cloud & Serverless:** AWS API Gateway (HTTP API), AWS Lambda (Python 3.12), AWS SQS (+ DLQ), AWS DynamoDB, AWS IAM, AWS CloudWatch  
 **Edge & Network Resilience:** Docker, Linux `tc netem` (`iproute2`), SQLite (WAL Mode), Exponential Backoff with Jitter  
-**Infrastructure & Security:** Terraform, Ed25519 Digital Signatures (`cryptography`), SHA-256 Integrity Auditing, Python 3.12 (Boto3)
+**DevSecOps & Cryptography:** Terraform, GitHub Actions (SHA-Pinned), Trivy IaC Scanner, Ed25519 Digital Signatures (`cryptography`), SHA-256 Integrity Auditing, Python 3.12 (Boto3)
